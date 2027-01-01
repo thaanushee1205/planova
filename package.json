@@ -1,0 +1,2 @@
+{"name":"planova","private":true,"workspaces":["server","web"],
+"scripts":{"build":"npm run build -w web","deploy":"npm run deploy -w server","start":"npm start -w server","db":"docker compose up -d","migrate":"npm run migrate -w server","server":"npm run dev -w server","web":"npm run dev -w web","test":"npm test -w server && npm test -w web","preview":"npm run build -w web && npm run preview -w web"}}
