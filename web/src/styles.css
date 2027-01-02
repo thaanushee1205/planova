@@ -88,3 +88,17 @@ dialog.modal::backdrop { background: rgb(30 40 33 / 0.45); backdrop-filter: blur
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* koi pond: fixed video behind translucent panels */
+:root, :root[data-theme="light"] { --paper:#f8f5ee; --card:rgb(248 245 238 / 0.82); --ink:#253c4b; --muted:#405663; --line:rgb(37 60 75 / 0.18); --chip:#d9e9df; --accent:#2f625a; --on-accent:#f8f5ee; color-scheme:light; }
+:root[data-theme="dark"] { --paper:#102f3c; --card:rgb(9 44 43 / 0.76); --ink:#f8f5ee; --muted:#cdd8d3; --line:rgb(234 203 133 / 0.24); --chip:#263d65; --accent:#eacb85; --on-accent:#092c2b; color-scheme:dark; }
+html { background: var(--paper); }
+body { background: transparent; }
+.pond { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.pond-layer { position: absolute; inset: 0; background: center / cover; transition: opacity 2.5s ease; }
+.pond video { width: 100%; height: 100%; object-fit: cover; }
+.card, aside, nav.fixed, .page > :not(.card, .scene, .grid, [class*="grid"]) { -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1); }
+.page > :not(.card, .scene, .grid, [class*="grid"]) { background: var(--card); border-radius: 18px; padding: 0.6rem 0.8rem; }
+.page > .tabs { border-radius: 999px; padding: 3px; }
+.field, dialog.modal { background: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .pond-layer { transition: none; } }

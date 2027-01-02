@@ -61,3 +61,11 @@ export function alertAt(date: string, time: string, before: number) {
   const at = new Date(Date.parse(`${date}T${time}:00Z`) - before * 60000).toISOString();
   return { date: at.slice(0, 10), time: at.slice(11, 16) };
 }
+
+export const isNight = (d: Date) => d.getHours() >= 18 || d.getHours() < 6;
+export function yearProgress(today: string, year: number) {
+  const start = Date.UTC(year, 0, 1);
+  const total = (Date.UTC(year + 1, 0, 1) - start) / 864e5;
+  const elapsed = Math.min(total, Math.max(0, (Date.parse(today) - start) / 864e5));
+  return { elapsed, remaining: total - elapsed, percent: Math.floor((elapsed / total) * 100), quarter: Math.min(4, Math.floor((elapsed / total) * 4) + 1) };
+}

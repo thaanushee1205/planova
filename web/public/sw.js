@@ -1,4 +1,4 @@
-const CACHE = "planova-v10";
+const CACHE = "planova-v11";
 self.addEventListener("install", (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   const html = await (await fetch("/")).text();
@@ -7,7 +7,7 @@ self.addEventListener("install", (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.endsWith(".mp4")) return;
   const save = (key) => fetch(e.request).then(async (r) => { if (r.ok) await (await caches.open(CACHE)).put(key, r.clone()); return r; });
   if (e.request.mode === "navigate") e.respondWith(save("/").catch(() => caches.match("/")));
   else e.respondWith(caches.match(e.request).then((hit) => hit ?? save(e.request)));

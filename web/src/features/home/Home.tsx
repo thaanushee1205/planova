@@ -4,10 +4,10 @@ import { Plus } from "lucide-react";
 import { clockTime, formatDate, longDate, streak, weekOf } from "../../format";
 import { usePlanner } from "../../planner";
 import { useData } from "../../ui/data";
-import { Bar, Card, Empty, Flower, Ring, Scene } from "../../ui/bits";
+import { Bar, Card, Empty, Flower, Ring } from "../../ui/bits";
 import Reminders from "../myday/Reminders";
 import { TaskList } from "../tasks/TaskRow";
-import KoiPond from "./KoiPond";
+import YearProgress from "./YearProgress";
 
 const thoughts = [
   "Small steps, taken often, grow into gardens.", "Water what matters today.", "You don't have to bloom all at once.",
@@ -33,11 +33,15 @@ export default function Home() {
   const dayNumber = Math.floor(Date.parse(today) / 864e5);
   return (
     <>
-      <Scene image="meadow" title={`Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${prefs.name}`} position="center 55%">
+      <header className="card">
+        <h1 className="text-4xl">2027 Planner</h1>
+        <p className="muted">Make space for the life you’re creating.</p>
+        <p className="mt-3 text-xl">Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, {prefs.name}</p>
         <p className="mt-1 font-semibold">{longDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
         <p className="mt-1 italic">{thoughts[dayNumber % thoughts.length]}</p>
-        <button className="btn mt-3 !bg-[var(--cream)] !text-[#33453a]" onClick={() => edit({ date: today })}><Plus size={18} />Quick add task</button>
-      </Scene>
+        <button className="btn mt-3 " onClick={() => edit({ date: today })}><Plus size={18} />Quick add task</button>
+      </header>
+      <YearProgress today={today} />
       <Reminders tasks={tasks} clock={prefs.clock} enabled={prefs.reminders} />
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <Card title="Today" className="lg:col-span-2" action={<More to="/my-day">Open My Day</More>}>
@@ -45,7 +49,6 @@ export default function Home() {
             <Ring done={done} total={mine.length} />
             <p><b className="text-2xl">{done}</b> of {mine.length} tasks done<br /><span className="muted">{overdue ? <Link className="underline" to="/tasks?due=overdue">{overdue} overdue</Link> : "Nothing overdue"}</span></p>
           </div>
-          <KoiPond done={done} total={mine.length} />
           {mine.length ? <TaskList tasks={mine.filter((t) => !t.done).slice(0, 5)} /> : <Empty>Your day is open.</Empty>}
         </Card>
         <div className="flex flex-col gap-5">

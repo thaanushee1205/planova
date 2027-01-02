@@ -7,6 +7,8 @@ import "@fontsource/quicksand/700.css";
 import App from "./App";
 import { ConfirmProvider } from "./ui/Modal";
 import "./styles.css";
+import "./theme";
+import VideoBackground from "./shell/VideoBackground";
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
-createRoot(document.getElementById("root")!).render(<BrowserRouter future={{ v7_startTransition: false, v7_relativeSplatPath: true }}><ConfirmProvider><App /></ConfirmProvider></BrowserRouter>);
+createRoot(document.getElementById("root")!).render(<BrowserRouter future={{ v7_startTransition: false, v7_relativeSplatPath: true }}><VideoBackground /><ConfirmProvider><App /></ConfirmProvider></BrowserRouter>);
