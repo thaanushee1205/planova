@@ -25,3 +25,11 @@ test("reminders wait for their time and skip stale alerts", () => {
   assert.equal(due([at("09:59"), at("10:01"), at(null)], now).length, 2);
   assert.equal(shouldAlert(at("08:00"), now), false);
 });
+
+import { addMonths, alertAt, formatDate, weekOf } from "../src/format";
+test("week, month and date helpers", () => {
+  assert.equal(weekOf("2027-01-01", 1)[0], "2026-12-28");
+  assert.equal(addMonths("2027-01-31", 1), "2027-02-28");
+  assert.equal(formatDate("2027-01-02", "dmy"), "02/01/2027");
+  assert.deepEqual(alertAt("2027-01-02", "00:05", 10), { date: "2027-01-01", time: "23:55" });
+});

@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import { life } from "./life.js";
 import { manage } from "./manage.js";
 import { ai } from "./ai.js";
+import { tasks } from "./tasks.js";
+import { account } from "./account.js";
 
 const secret = process.env.JWT_SECRET;
 if (!secret) throw new Error("JWT_SECRET is not set");
@@ -66,53 +68,7 @@ app.use(["/api/tasks", "/api/me", "/api/projects", "/api/life"], (req, res, next
     next();
   } catch { res.status(401).json({ error: "Sign in again" }); }
 });
-const task = z.object({
-  title: z.string().trim().min(1).max(200),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
-  time: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
-  done: z.boolean().optional(),
-  projectId: z.string().uuid().nullable().optional(),
-});
-// a task may only point at the signed-in user's own project
-const owns = async (userId: string, id?: string | null) => !id || (await db.project.count({ where: { id, userId } })) > 0;
-const project = z.object({ name: z.string().trim().min(1).max(80) });
-app.get("/api/projects", async (_req, res) => {
-  res.json(await db.project.findMany({ where: { userId: res.locals.userId }, orderBy: { name: "asc" }, select: { id: true, name: true } }));
-});
-app.post("/api/projects", async (req, res) => {
-  res.status(201).json(await db.project.create({ data: { ...project.parse(req.body), userId: res.locals.userId }, select: { id: true, name: true } }));
-});
-app.delete("/api/projects/:id", async (req, res) => {
-  const r = await db.project.deleteMany({ where: { id: z.string().uuid().parse(req.params.id), userId: res.locals.userId } });
-  res.status(r.count ? 204 : 404).end();
-});
-const prefs = z.object({ name: z.string().trim().min(1).max(60), theme: z.enum(["system", "light", "dark"]), weekStart: z.union([z.literal(0), z.literal(1)]), clock: z.enum(["12", "24"]) }).partial();
-const me = { name: true, theme: true, weekStart: true, clock: true } as const;
-app.get("/api/me", async (_req, res) => {
-  res.json(await db.user.findUniqueOrThrow({ where: { id: res.locals.userId }, select: me }));
-});
-app.patch("/api/me", async (req, res) => {
-  res.json(await db.user.update({ where: { id: res.locals.userId }, data: prefs.parse(req.body), select: me }));
-});
-app.get("/api/tasks", async (_req, res) => {
-  res.json(await db.task.findMany({ where: { userId: res.locals.userId }, orderBy: [{ date: "asc" }, { time: "asc" }, { createdAt: "asc" }] }));
-});
-app.post("/api/tasks", async (req, res) => {
-  const data = task.parse(req.body);
-  if (!(await owns(res.locals.userId, data.projectId))) return void res.status(404).json({ error: "Project not found" });
-  res.status(201).json(await db.task.create({ data: { ...data, userId: res.locals.userId } }));
-});
-app.patch("/api/tasks/:id", async (req, res) => {
-  const data = task.partial().parse(req.body);
-  if (!(await owns(res.locals.userId, data.projectId))) return void res.status(404).json({ error: "Project not found" });
-  const r = await db.task.updateMany({ where: { id: z.string().uuid().parse(req.params.id), userId: res.locals.userId }, data });
-  res.status(r.count ? 204 : 404).end();
-});
-app.delete("/api/tasks/:id", async (req, res) => {
-  const r = await db.task.deleteMany({ where: { id: z.string().uuid().parse(req.params.id), userId: res.locals.userId } });
-  res.status(r.count ? 204 : 404).end();
-});
+app.use("/api", account(db), tasks(db));
 
 app.use("/api/life", life(db), manage(db), ai());
 

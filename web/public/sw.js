@@ -1,9 +1,9 @@
-const CACHE = "planova-v9";
+const CACHE = "planova-v10";
 self.addEventListener("install", (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   const html = await (await fetch("/")).text();
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-  await cache.addAll(["/", "/manifest.webmanifest", "/icon-192.png", ...assets]);
+  await cache.addAll(["/", "/manifest.webmanifest", "/icon-192.png", "/scenes/meadow.webp", "/scenes/lotus.webp", ...assets]);
 })()));
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);

@@ -1,6 +1,12 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/nunito-sans";
+import "@fontsource/quicksand/600.css";
+import "@fontsource/quicksand/700.css";
 import App from "./App";
+import { ConfirmProvider } from "./ui/Modal";
 import "./styles.css";
+
 if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
-createRoot(document.getElementById("root")!).render(<BrowserRouter><App /></BrowserRouter>);
+createRoot(document.getElementById("root")!).render(<BrowserRouter future={{ v7_startTransition: false, v7_relativeSplatPath: true }}><ConfirmProvider><App /></ConfirmProvider></BrowserRouter>);

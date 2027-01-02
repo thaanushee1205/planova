@@ -34,3 +34,30 @@ const local = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 export const due = <T extends Due>(items: T[], now: Date) => items.filter((i) => i.date === local(now) && (!i.time || minutes(i.time) <= now.getHours() * 60 + now.getMinutes()));
 // opening the app late must not set off a burst of old alerts
 export const shouldAlert = (i: Due, now: Date) => !i.time || now.getHours() * 60 + now.getMinutes() - minutes(i.time) < 60;
+
+export const dayKey = local;
+export const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
+export const weekOf = (date: string, start: number) => {
+  const first = addDays(date, -offsetFor(new Date(date + "T00:00:00Z").getUTCDay(), start));
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+};
+export function addMonths(date: string, n: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+}
+export function formatDate(date: string | null, format: "medium" | "dmy" | "mdy" | "iso") {
+  if (!date) return "";
+  const [y, m, d] = date.split("-");
+  if (format === "iso") return date;
+  if (format === "dmy") return `${d}/${m}/${y}`;
+  if (format === "mdy") return `${m}/${d}/${y}`;
+  return new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+export const longDate = (date: string, options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) =>
+  new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+// the moment a reminder should ring: "before" minutes ahead of the due time
+export function alertAt(date: string, time: string, before: number) {
+  const at = new Date(Date.parse(`${date}T${time}:00Z`) - before * 60000).toISOString();
+  return { date: at.slice(0, 10), time: at.slice(11, 16) };
+}

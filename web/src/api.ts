@@ -1,5 +1,17 @@
-export type Task = { id: string; title: string; date: string | null; time: string | null; priority: "LOW" | "MEDIUM" | "HIGH"; done: boolean; projectId: string | null };
-export type Project = { id: string; name: string };
+export type Priority = "NONE" | "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+export type Status = "TODO" | "IN_PROGRESS" | "DONE";
+export type Subtask = { id: string; title: string; done: boolean };
+export type Task = {
+  id: string; title: string; description: string; notes: string;
+  date: string | null; startDate: string | null; time: string | null;
+  priority: Priority; status: Status; done: boolean;
+  projectId: string | null; tags: string; reminder: number | null; repeat: "" | "daily" | "weekly" | "monthly";
+  area: string; position: number; archivedAt: string | null; completedAt: string | null;
+  createdAt: string; updatedAt: string; subtasks: Subtask[];
+};
+export type Color = "sage" | "lavender" | "blush" | "mist" | "forest";
+export type Project = { id: string; name: string; description: string; color: Color; deadline: string | null };
+export type Prefs = { name: string; email?: string; theme: "system" | "light" | "dark"; weekStart: 0 | 1; clock: "12" | "24"; dateFormat: "medium" | "dmy" | "mdy" | "iso"; reminders: boolean };
 let access = "";
 let pending: Promise<string | null> | null = null;
 

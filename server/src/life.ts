@@ -5,7 +5,7 @@ import { z } from "zod";
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.string().uuid();
 const text = z.string().trim().min(1).max(200);
-const goal = z.object({ title: text, targetDate: date.nullable().optional(), progress: z.number().int().min(0).max(100).optional() });
+const goal = z.object({ title: text, description: z.string().max(5000).optional(), targetDate: date.nullable().optional(), progress: z.number().int().min(0).max(100).optional() });
 const book = z.object({ title: text, author: z.string().trim().max(100).optional(), pages: z.number().int().min(1).max(20000), current: z.number().int().min(0).max(20000).optional() });
 const dayLog = z.object({ water: z.number().int().min(0).max(50), sleep: z.number().min(0).max(24).nullable(), mood: z.string().max(20), journal: z.string().max(20000), note: z.string().max(5000), reflection: z.string().max(5000) }).partial();
 
@@ -21,6 +21,21 @@ export function life(db: PrismaClient) {
     const x = await db.goal.deleteMany({ where: { id: id.parse(q.params.id), userId: s.locals.userId } });
     s.status(x.count ? 204 : 404).end();
   });
+
+  r.patch("/habits/:id", async (q, s) => {
+    const data = z.object({ name: text, perWeek: z.number().int().min(1).max(7) }).partial().parse(q.body);
+    const x = await db.habit.updateMany({ where: { id: id.parse(q.params.id), userId: s.locals.userId }, data });
+    s.status(x.count ? 204 : 404).end();
+  });
+
+  const page = z.object({ title: text, body: z.string().max(50000).optional(), folder: z.string().trim().max(40).optional(), pinned: z.boolean().optional() });
+  r.get("/notes", async (_q, s) => { s.json(await db.note.findMany({ where: { userId: s.locals.userId }, orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }] })); });
+  r.post("/notes", async (q, s) => { s.status(201).json(await db.note.create({ data: { ...page.parse(q.body), userId: s.locals.userId } })); });
+  r.patch("/notes/:id", async (q, s) => {
+    const x = await db.note.updateMany({ where: { id: id.parse(q.params.id), userId: s.locals.userId }, data: page.partial().parse(q.body) });
+    s.status(x.count ? 204 : 404).end();
+  });
+  r.delete("/notes/:id", async (q, s) => { const x = await db.note.deleteMany({ where: { id: id.parse(q.params.id), userId: s.locals.userId } }); s.status(x.count ? 204 : 404).end(); });
 
   r.get("/books", async (_q, s) => { s.json(await db.book.findMany({ where: { userId: s.locals.userId }, orderBy: { title: "asc" } })); });
   r.post("/books", async (q, s) => { s.status(201).json(await db.book.create({ data: { ...book.parse(q.body), userId: s.locals.userId } })); });
