@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.string().uuid();
-const kind = z.enum(["income", "expense", "bill", "job", "invoice", "chore", "trip", "content", "snippet", "meal", "workout", "grocery", "routine", "budget", "jar"]);
+const kind = z.enum(["income", "expense", "bill", "job", "invoice", "chore", "trip", "content", "snippet"]);
 const record = z.object({ kind, title: z.string().trim().min(1).max(200), date: date.nullable().optional(), amount: z.number().int().min(0).max(2_000_000_000).nullable().optional(), status: z.string().max(40).optional(), details: z.string().max(20000).optional() });
 const listed = { id: true, name: true, expires: true } as const;
 

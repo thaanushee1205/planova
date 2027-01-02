@@ -6,7 +6,6 @@ import { areas } from "./areas";
 import Assistant from "./Assistant";
 import { Documents, Money, Records } from "./Manage";
 import Progress from "./Progress";
-import PrivateJournal from "./PrivateJournal";
 import Studio from "./Studio";
 import { Books, Journal, Wellness } from "./Wellbeing";
 
@@ -40,7 +39,7 @@ export default function LifePlanner() {
   // each area keeps its tools from the earlier version
   const tools: Record<string, [string, string, JSX.Element][]> = {
     work: [["jobs", "Job search", <Records page="work" today={today} />], ["invoices", "Invoices", <Records page="business" today={today} />], ["studio", "Content studio", <Studio today={today} />]],
-    personal: [["journal", "Private journal", <PrivateJournal />], ["synced", "Account journal", <Journal today={today} />], ["documents", "Documents", <Documents today={today} />], ["assistant", "Assistant", <Assistant tasks={tasks} today={today} run={run} />]],
+    personal: [["journal", "Journal", <Journal today={today} />], ["documents", "Documents", <Documents today={today} />], ["assistant", "Assistant", <Assistant tasks={tasks} today={today} run={run} />]],
     finance: [["money", "Money and bills", <Money today={today} />]],
     health: [["wellness", "Wellness", <Wellness key={today} today={today} />]],
     home: [["chores", "Routines", <Records page="home-care" today={today} />]],

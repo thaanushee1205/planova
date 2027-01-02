@@ -127,9 +127,14 @@ body { font-family:"Manrope Variable", system-ui, sans-serif; }
 @media (prefers-reduced-motion: reduce) { .page > *, .confetti > i, .glass > i { animation:none; transition:none; } .confetti > i { display:none; } }
 .page > .theme-bar { background:none; box-shadow:none; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; animation:none; position:relative; z-index:5; }
 
-/* midnight purple at night, soft lavender by day */
-:root, :root[data-theme="light"] { --paper:#f4effc; --card:rgb(250 246 255 / 0.52); --strong:rgb(250 247 255 / 0.9); --ink:#221b3a; --muted:#3f3760; --line:rgb(255 255 255 / 0.65); --chip:#e6dcf8; --accent:#5b3f94; --on-accent:#fff; }
-:root[data-theme="dark"] { --paper:#17112e; --card:rgb(27 20 55 / 0.42); --strong:rgb(30 22 60 / 0.92); --ink:#f6f2ff; --muted:#cfc6ea; --line:rgb(196 170 255 / 0.28); --chip:#33285c; --accent:#c9b4ff; --on-accent:#1b1437; }
-.card { box-shadow: 0 10px 30px -18px rgb(91 63 148 / 0.55); }
-:root[data-phase="night"] .pond::after { opacity:1; background:linear-gradient(rgb(40 20 90 / 0.5), rgb(15 18 60 / 0.55)); }
-.tree { transition: transform 0.8s ease; }
+/* Overview: midnight-purple pond. :has() limits it to this page, sidebar included */
+:root:has(.bloom) { --paper:#171329; --card:rgb(25 20 45 / 0.5); --strong:rgb(23 19 41 / 0.92); --ink:#F8F4FF; --muted:#E4D3FF; --line:rgb(220 195 255 / 0.22); --chip:rgb(198 165 255 / 0.22); --accent:#C6A5FF; --on-accent:#171329; color-scheme:dark; }
+:root:has(.bloom) .pond::after { opacity:1; background:linear-gradient(rgb(37 20 70 / 0.42), rgb(9 8 23 / 0.55)); }
+:root:has(.bloom) .pond-layer[data-pond="night"] { background-image:url(/scenes/koi-pond-4k.webp) !important; }
+:root:has(.bloom) .pond video[poster*="night"] { background:url(/scenes/koi-pond-4k.webp) center / cover; }
+.koi { position:fixed; inset:0; z-index:-1; pointer-events:none; }
+.bloom .card { border-radius:20px; transition:box-shadow 0.25s; } .bloom .card:hover { box-shadow:0 0 28px rgb(198 165 255 / 0.25); }
+.bloom .moon { background:radial-gradient(circle at 85% 20%, rgb(228 211 255 / 0.35), transparent 35%), var(--card); min-height:13rem; }
+.habit { display:flex; flex-direction:column; align-items:center; gap:0.25rem; padding:0.6rem; border:1px solid var(--line); border-radius:16px; cursor:pointer; }
+.habit[data-done="true"] { background:var(--chip); }
+@media (min-width:1024px) { .page:has(.bloom) { max-width:90rem; } }

@@ -1,109 +1,162 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
-import { clockTime, formatDate, longDate, streak, weekOf } from "../../format";
+import { api } from "../../api";
+import { addDays, clockTime, longDate, streak, weekOf } from "../../format";
 import { usePlanner } from "../../planner";
 import { useData } from "../../ui/data";
-import { Bar, Card, Empty, Flower, Ring } from "../../ui/bits";
+import { Bar, Card, Flower, Ring } from "../../ui/bits";
 import Reminders from "../myday/Reminders";
 import { TaskList } from "../tasks/TaskRow";
 import YearProgress from "./YearProgress";
 import WaterGlass from "./WaterGlass";
-import GrowthTree from "./GrowthTree";
-import TodaySummary from "./TodaySummary";
+import Koi from "./Koi";
+import Tree from "./Tree";
 
-const thoughts = [
-  "Small steps, taken often, grow into gardens.", "Water what matters today.", "You don't have to bloom all at once.",
-  "One clear task is a good beginning.", "Rest is part of growing.", "Steady roots make room for tall dreams.", "Begin gently, and keep going.",
-];
+type Habit = { id: string; name: string; perWeek: number; logs: { date: string }[] };
 const More = ({ to, children }: { to: string; children: ReactNode }) => <Link to={to} className="label underline">{children}</Link>;
 
-export default function Home() {
-  const { tasks, projects, prefs, today, edit } = usePlanner();
-  const habits = useData<{ id: string; name: string; perWeek: number; logs: { date: string }[] }[]>("/life/habits");
-  const goals = useData<{ id: string; title: string; progress: number }[]>("/life/goals");
-  const mine = tasks.filter((t) => t.date === today);
-  const done = mine.filter((t) => t.done).length;
-  const overdue = tasks.filter((t) => !t.done && t.date && t.date < today).length;
-  const priority = tasks.filter((t) => !t.done && (t.priority === "URGENT" || t.priority === "HIGH")).slice(0, 5);
-  const upcoming = tasks.filter((t) => !t.done && t.date && t.date > today).slice(0, 5);
-  const week = weekOf(today, prefs.weekStart);
-  const finished = week.map((d) => tasks.filter((t) => t.completedAt && new Date(t.completedAt).toLocaleDateString("en-CA") === d).length);
-  const max = Math.max(1, ...finished);
-  // projects with open work, or newly made ones with no tasks yet
-  const active = projects.filter((p) => { const own = tasks.filter((t) => t.projectId === p.id); return !own.length || own.some((t) => !t.done); }).slice(0, 4);
-  const hour = new Date().getHours();
-  const dayNumber = Math.floor(Date.parse(today) / 864e5);
+function Sleep({ date }: { date: string }) {
+  const path = "/life/days/" + date;
+  const { data, run, status } = useData<{ sleep: number | null }>(path);
+  const [goal, setGoal] = useState(() => Number(localStorage.getItem("sleepGoal")) || 8);
+  const hours = data?.sleep ?? 0;
+  const set = (n: number) => run(() => api(path, "PUT", { sleep: Math.min(24, Math.max(0, n)) }));
   return (
-    <>
-      <header className="card">
-        <h1 className="text-4xl">2027 Planner</h1>
-        <p className="muted">Make space for the life you’re creating.</p>
-        <p className="mt-3 text-xl">Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, {prefs.name}</p>
-        <p className="mt-1 font-semibold">{longDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-        <p className="mt-1 italic">{thoughts[dayNumber % thoughts.length]}</p>
-        <button className="btn mt-3 " onClick={() => edit({ date: today })}><Plus size={18} />Quick add task</button>
+    <Card title="Sleep">
+      {status}
+      <div className="mx-auto grid size-32 place-items-center rounded-full" style={{ background: `conic-gradient(#C6A5FF ${Math.min(100, (hours / goal) * 100)}%, var(--line) 0)` }}>
+        <div className="grid size-[6.5rem] place-items-center rounded-full bg-[#171329]"><b className="num text-3xl">{hours}h</b></div>
+      </div>
+      <p className="text-center text-sm">{hours >= goal ? "Goal reached" : `${goal - hours}h to your goal`}</p>
+      <div className="flex justify-center gap-2">
+        <button className="btn soft" disabled={!data || !hours} onClick={() => set(hours - 0.5)} aria-label="Half an hour less">−</button>
+        <button className="btn" disabled={!data || hours >= 24} onClick={() => set(hours + 0.5)} aria-label="Half an hour more">+</button>
+      </div>
+      <label className="text-center text-sm">Goal <input className="field w-20" type="number" min={1} max={14} step={0.5} value={goal} onChange={(e) => { const n = Number(e.target.value) || 8; setGoal(n); localStorage.setItem("sleepGoal", String(n)); }} /></label>
+    </Card>
+  );
+}
+
+export default function Home() {
+  const { tasks, archived, projects, prefs, today, edit } = usePlanner();
+  const [picked, setPicked] = useState("");
+  const [range, setRange] = useState(7);
+  const date = picked || today;
+  const habits = useData<Habit[]>("/life/habits");
+  const goals = useData<{ id: string; title: string; progress: number }[]>("/life/goals");
+  const events = useData<{ id: string; title: string; date: string; time: string | null }[]>("/life/events");
+  const logs = useData<{ id: string; kind: string; amount: number | null }[]>("/life/logs/" + date);
+  const chores = useData<{ id: string; date: string | null }[]>("/life/records/chore");
+  const trips = useData<{ id: string; status: string }[]>("/life/records/trip");
+
+  const list = habits.data ?? [];
+  const done = (h: Habit) => h.logs.some((l) => l.date === date);
+  const bloomed = list.filter(done).length;
+  const percent = list.length ? Math.round((bloomed / list.length) * 100) : 0;
+  const finishedTasks = [...tasks, ...archived].filter((t) => t.done);
+  // same scoring as the progress page: 10 a task, 5 a habit check, 50 a finished goal
+  const xp = finishedTasks.length * 10 + list.reduce((n, h) => n + h.logs.length, 0) * 5 + (goals.data ?? []).filter((g) => g.progress === 100).length * 50;
+  const level = Math.floor(xp / 200) + 1;
+  const mine = tasks.filter((t) => t.date === date);
+  const rank = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE"];
+  const top = mine.filter((t) => !t.done).sort((a, b) => rank.indexOf(a.priority) - rank.indexOf(b.priority)).slice(0, 3);
+  const schedule = [...mine.filter((t) => t.time), ...(events.data ?? []).filter((e) => e.date === date)].sort((a, b) => a.time?.localeCompare(b.time ?? "") ?? -1);
+  const upcoming = (events.data ?? []).filter((e) => e.date > date).slice(0, 4);
+  const week = weekOf(date, prefs.weekStart);
+  const days = Array.from({ length: range }, (_, i) => addDays(date, i - range + 1));
+  const count = (d: string) => list.filter((h) => h.logs.some((l) => l.date === d)).length;
+  const workout = (logs.data ?? []).filter((l) => l.kind === "workout").reduce((n, l) => n + (l.amount ?? 0), 0);
+  const rooms = [
+    ["Self care", "/life/health", `${(logs.data ?? []).filter((l) => l.kind === "selfcare").length} rituals`, "✿"],
+    ["Body", "/life/health", `${workout} workout minutes`, "☾"],
+    ["Home", "/life/home", `${(chores.data ?? []).filter((c) => c.date && c.date <= date).length} chores due`, "⌂"],
+    ["Travel", "/life/social", `${(trips.data ?? []).filter((t) => t.status !== "Completed").length} trips planned`, "✈"],
+  ];
+  const hour = new Date().getHours();
+
+  return (
+    <div className="bloom grid gap-4">
+      <Koi />
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto"><span className="muted block text-sm">My workspace</span><b>Overview</b></p>
+        <button className="btn soft" onClick={() => setPicked("")}>Today</button>
+        <input className="field" type="date" aria-label="Date shown" value={date} onChange={(e) => setPicked(e.target.value)} />
+        <button className="btn" onClick={() => edit({ date })}><Plus size={18} />New task</button>
+      </div>
+      <header className="card moon">
+        <p className="text-sm">{longDate(date, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="text-4xl">Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, {prefs.name}.</h1>
+        <p>{list.length ? `${bloomed} of ${list.length} habits in bloom.` : "Add a habit to start your garden."}</p>
+        <Bar value={bloomed} max={list.length} label="Habits done this day" />
+        <p className="muted text-sm">Day progress {percent}% · Small wins: {mine.filter((t) => t.done).length + bloomed} · Level {level}, {xp} XP</p>
       </header>
-      <GrowthTree tasks={tasks} habits={habits.data} goals={goals.data} />
-      <TodaySummary today={today} weekStart={prefs.weekStart} />
-      <YearProgress today={today} />
-      <WaterGlass today={today} />
       <Reminders tasks={tasks} clock={prefs.clock} enabled={prefs.reminders} />
-      <div className="grid items-start gap-5 lg:grid-cols-3">
-        <Card title="Today" className="lg:col-span-2" action={<More to="/my-day">Open My Day</More>}>
-          <div className="flex items-center gap-4">
-            <Ring done={done} total={mine.length} />
-            <p><b className="text-2xl">{done}</b> of {mine.length} tasks done<br /><span className="muted">{overdue ? <Link className="underline" to="/tasks?due=overdue">{overdue} overdue</Link> : "Nothing overdue"}</span></p>
+
+      <div className="grid items-start gap-4 lg:grid-cols-4">
+        <Card title="Habits" className="lg:col-span-2" action={<More to="/habits">Garden · add habit</More>}>
+          {habits.status}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+            {list.map((h, i) => (
+              <label key={h.id} className="habit" data-done={done(h)} style={{ borderColor: ["#C6A5FF", "#F4B9DA", "#A9D8F5", "#8DE2D0"][i % 4] }}>
+                <input type="checkbox" checked={done(h)} disabled={date > today} onChange={() => habits.run(() => api(`/life/habits/${h.id}/${date}`, "PUT", { done: !done(h) }))} />
+                <Flower total={h.perWeek} filled={week.filter((d) => h.logs.some((l) => l.date === d)).length} size={34} />
+                <span className="text-sm break-words">{h.name}</span>
+                <span className="muted text-xs">streak {streak(h.logs.map((l) => l.date), date)}</span>
+              </label>
+            ))}
           </div>
-          {mine.length ? <TaskList tasks={mine.filter((t) => !t.done).slice(0, 5)} /> : <Empty>Your day is open.</Empty>}
         </Card>
-        <div className="flex flex-col gap-5">
-          <Card title="Priority" action={<More to="/tasks?sort=priority">All tasks</More>}>
-            {priority.length ? <TaskList tasks={priority} /> : <p className="muted">No urgent or high priority tasks.</p>}
-          </Card>
-          <Card title="This week">
-            <p className="muted text-sm">{finished.reduce((a, b) => a + b, 0)} tasks completed</p>
-            <div className="flex h-28 items-end gap-1.5">
-              {week.map((d, i) => (
-                <div key={d} className="flex h-full flex-1 flex-col items-center justify-end gap-1 text-xs" title={`${longDate(d)}: ${finished[i]} completed`}>
-                  <span>{finished[i] || ""}</span>
-                  <div className="w-full rounded-t-lg bg-[var(--sage)]" style={{ height: `${Math.max(3, (finished[i] / max) * 65)}%` }} />
-                  <span className={d === today ? "font-bold" : "muted"}>{longDate(d, { weekday: "narrow" })}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-        <Card title="Upcoming deadlines" action={<More to="/calendar">Calendar</More>}>
-          {upcoming.length ? (
-            <ul>{upcoming.map((t) => <li key={t.id} className="task !py-2"><button className="min-w-0 flex-1 truncate text-left" onClick={() => edit(t)}>{t.title}</button><span className="muted text-sm">{formatDate(t.date, prefs.dateFormat)} {clockTime(t.time, prefs.clock)}</span></li>)}</ul>
-          ) : <p className="muted">Nothing scheduled ahead.</p>}
+        <WaterGlass key={date} today={date} />
+        <Sleep date={date} />
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Card title="Your growth tree" action={<More to="/life">Progress</More>}>
+          <Tree level={level} />
+          <p className="text-sm">Level {level} · {200 - (xp % 200)} XP to the next</p>
+          <Bar value={xp % 200} max={200} label="XP towards next level" />
+        </Card>
+        <Card title="Your rhythm" action={<button className="label underline" onClick={() => setRange(range === 7 ? 28 : 7)}>Show {range === 7 ? "month" : "week"}</button>}>
+          <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+            {days.map((d) => <div key={d} title={`${longDate(d)}: ${count(d)} habits`}><div className="h-9 rounded-lg" style={{ background: `rgb(198 165 255 / ${0.12 + (list.length ? count(d) / list.length : 0) * 0.85})` }} /><span className="muted">{longDate(d, { weekday: "narrow" })}</span></div>)}
+          </div>
+          <p className="muted text-sm">{days.filter(count).length} active days · {days.reduce((n, d) => n + count(d), 0)} habits · {days.filter((d) => list.length && count(d) === list.length).length} full bloom</p>
+        </Card>
+        <Card title="Little rooms of your life">
+          <div className="grid grid-cols-2 gap-2">
+            {rooms.map(([name, to, note, icon]) => <Link key={name} to={to} className="habit !items-start"><span className="text-2xl" aria-hidden="true">{icon}</span><b>{name}</b><span className="muted text-xs">{note}</span></Link>)}
+          </div>
+        </Card>
+        <Card title="Top 3 today" action={<More to="/tasks">All tasks</More>}>
+          {top.length ? <TaskList tasks={top} /> : <p className="muted">No open tasks for this day.</p>}
+        </Card>
+        <Card title="Schedule" action={<More to="/calendar">Calendar</More>}>
+          {events.status}
+          {schedule.map((s) => <p key={s.id} className="flex gap-3"><span className="muted w-20">{clockTime(s.time, prefs.clock) || "All day"}</span>{s.title}</p>)}
+          {!schedule.length && <p className="muted">Nothing scheduled.</p>}
+        </Card>
+        <Card title="Upcoming events" action={<More to="/calendar">Add event</More>}>
+          {upcoming.map((e) => <p key={e.id} className="flex gap-3"><span className="muted w-20">{longDate(e.date, { day: "numeric", month: "short" })}</span>{e.title}</p>)}
+          {!upcoming.length && <p className="muted">No upcoming events.</p>}
+        </Card>
+        <Card title="This week">
+          <div className="flex items-center gap-4"><Ring done={tasks.filter((t) => t.date && week.includes(t.date) && t.done).length} total={tasks.filter((t) => t.date && week.includes(t.date)).length} /><p>Tasks planned this week, completed</p></div>
+        </Card>
+        <Card title="Recent achievements">
+          {[...finishedTasks].sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? "")).slice(0, 4).map((t) => <p key={t.id}>✓ {t.title}</p>)}
+          {!finishedTasks.length && <p className="muted">Finish a task and it shows here.</p>}
         </Card>
         <Card title="Active projects" action={<More to="/projects">All projects</More>}>
-          {active.map((p) => {
-            const own = tasks.filter((t) => t.projectId === p.id);
-            const n = own.filter((t) => t.done).length;
-            return <Link key={p.id} to={`/tasks?project=${p.id}`} className="block"><span className="flex justify-between"><b>{p.name}</b><span className="muted text-sm">{n}/{own.length}</span></span><Bar value={n} max={own.length} label={p.name} /></Link>;
-          })}
-          {!active.length && <p className="muted">No active projects.</p>}
-        </Card>
-        <Card title="Habits" action={<More to="/habits">Tend habits</More>}>
-          {habits.status}
-          {habits.data?.slice(0, 4).map((h) => {
-            const dates = h.logs.map((l) => l.date);
-            const n = week.filter((d) => dates.includes(d)).length;
-            return <div key={h.id} className="flex items-center gap-3"><Flower total={h.perWeek} filled={n} size={40} /><span className="flex-1">{h.name}</span><span className="muted text-sm">{n}/{h.perWeek} · streak {streak(dates, today)}</span></div>;
-          })}
-          {habits.data?.length === 0 && <p className="muted">No habits yet.</p>}
+          {projects.slice(0, 4).map((p) => { const own = tasks.filter((t) => t.projectId === p.id); return <Link key={p.id} to={`/tasks?project=${p.id}`} className="block">{p.name}<Bar value={own.filter((t) => t.done).length} max={own.length} label={p.name} /></Link>; })}
+          {!projects.length && <p className="muted">No projects yet.</p>}
         </Card>
         <Card title="Goals" className="lg:col-span-3" action={<More to="/goals">All goals</More>}>
-          {goals.status}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {goals.data?.slice(0, 6).map((g) => <div key={g.id}><span className="flex justify-between gap-2"><b>{g.title}</b><span className="muted text-sm">{g.progress}%</span></span><Bar value={g.progress} max={100} label={g.title} /></div>)}
-          </div>
+          {goals.data?.slice(0, 6).map((g) => <div key={g.id}>{g.title} · {g.progress}%<Bar value={g.progress} max={100} label={g.title} /></div>)}
           {goals.data?.length === 0 && <p className="muted">No goals yet.</p>}
         </Card>
       </div>
-    </>
+      <YearProgress today={today} />
+    </div>
   );
 }
