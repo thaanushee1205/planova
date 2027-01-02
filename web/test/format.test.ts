@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clockTime, offsetFor, weekDays, streak, nextDate, totals, due, shouldAlert, isNight, yearProgress } from "../src/format";
+import { clockTime, offsetFor, weekDays, streak, nextDate, totals, due, shouldAlert, phaseOf, defaultSchedule, yearProgress } from "../src/format";
 test("12-hour clock handles midnight and noon", () => {
   assert.equal(clockTime("00:05", "12"), "12:05 AM");
   assert.equal(clockTime("12:00", "12"), "12:00 PM");
@@ -33,8 +33,8 @@ test("week, month and date helpers", () => {
   assert.equal(formatDate("2027-01-02", "dmy"), "02/01/2027");
   assert.deepEqual(alertAt("2027-01-02", "00:05", 10), { date: "2027-01-01", time: "23:55" });
 });
-test("night runs from 6 PM to 6 AM", () => {
-  for (const [h, night] of [[5, true], [6, false], [17, false], [18, true]] as const) assert.equal(isNight(new Date(2027, 0, 1, h)), night);
+test("the day moves through four phases", () => {
+  for (const [h, m, phase] of [[5, 29, "night"], [5, 30, "sunrise"], [7, 0, "day"], [17, 0, "sunset"], [19, 0, "night"]] as const) assert.equal(phaseOf(new Date(2027, 0, 1, h, m), defaultSchedule), phase);
 });
 test("year progress counts completed days", () => {
   assert.deepEqual(yearProgress("2027-01-02", 2027), { elapsed: 1, remaining: 364, percent: 0, quarter: 1 });

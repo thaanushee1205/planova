@@ -4,6 +4,7 @@ import { CalendarDays, Compass, Folder, Home, ListChecks, LogOut, Menu, Notebook
 import { Modal } from "../ui/Modal";
 import Logo from "../ui/Logo";
 import ThemeSwitch from "./ThemeSwitch";
+import Confetti from "./Confetti";
 
 export const nav = [
   ["/", "Home", Home], ["/my-day", "My Day", Sun], ["/tasks", "Tasks", ListChecks], ["/projects", "Projects", Folder], ["/calendar", "Calendar", CalendarDays],
@@ -38,7 +39,7 @@ export default function Shell({ onOut, children }: { onOut: () => void; children
         </div>
       </aside>
       <main id="main" className="min-w-0 flex-1 px-4 pt-4 pb-28 sm:px-6 md:pb-10 lg:px-10 lg:pt-8">
-        <div key={pathname} className="page mx-auto flex max-w-6xl flex-col gap-5"><ThemeSwitch />{children}</div>
+        <div key={pathname} className="page mx-auto flex max-w-6xl flex-col gap-5"><ThemeSwitch /><Confetti />{children}</div>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-[var(--line)] bg-[var(--card)] px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden">
         {nav.filter(([to]) => mobile.includes(to)).map(([to, label, Icon]) => (

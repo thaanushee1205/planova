@@ -1,10 +1,21 @@
 import type { Prefs } from "./api";
-import { isNight } from "./format";
+import { defaultSchedule, phaseOf, validSchedule, type Schedule } from "./format";
 
-// "system" is Auto: day from 6 AM, night from 6 PM, by this device's clock
+export function readSchedule(): Schedule {
+  try {
+    const s = { ...defaultSchedule, ...JSON.parse(localStorage.getItem("schedule") ?? "{}") };
+    return validSchedule(s) ? s : defaultSchedule;
+  } catch { return defaultSchedule; }
+}
+// "system" is Auto and follows the schedule on this device's clock
 let choice: Prefs["theme"] = "system";
-const paint = () => { document.documentElement.dataset.theme = choice === "system" ? (isNight(new Date()) ? "dark" : "light") : choice; };
+const paint = () => {
+  const phase = choice === "system" ? phaseOf(new Date(), readSchedule()) : choice === "dark" ? "night" : "day";
+  document.documentElement.dataset.phase = phase;
+  document.documentElement.dataset.theme = phase === "night" ? "dark" : "light";
+};
 export const applyTheme = (theme: Prefs["theme"]) => { choice = theme; paint(); };
+export const saveSchedule = (s: Schedule) => { localStorage.setItem("schedule", JSON.stringify(s)); paint(); };
 applyTheme(JSON.parse(localStorage.getItem("prefs") ?? "null")?.theme ?? "system");
 setInterval(paint, 15_000);
 document.addEventListener("visibilitychange", paint);

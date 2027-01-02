@@ -50,7 +50,7 @@ export default function Settings({ onOut }: { onOut: () => void }) {
         </Section>
         <Section title="Appearance and formats" button="Save preferences" save={(f) => patch({ theme: f.theme as Prefs["theme"], dateFormat: f.dateFormat as Prefs["dateFormat"], clock: f.clock as Prefs["clock"], weekStart: Number(f.weekStart) as 0 | 1 })}>
           <div key={key} className="contents">
-          <Label text="Theme"><select className="field" name="theme" defaultValue={prefs.theme}><option value="system">Auto: day 6 AM, night 6 PM</option><option value="light">Day</option><option value="dark">Night</option></select></Label>
+          <Label text="Theme"><select className="field" name="theme" defaultValue={prefs.theme}><option value="system">Auto: follows the time of day</option><option value="light">Light</option><option value="dark">Dark</option></select></Label>
           <Label text="Date format"><select className="field" name="dateFormat" defaultValue={prefs.dateFormat}>{(["medium", "dmy", "mdy", "iso"] as const).map((f) => <option key={f} value={f}>{formatDate(today, f)}</option>)}</select></Label>
           <Label text="Time format"><select className="field" name="clock" defaultValue={prefs.clock}><option value="12">12-hour</option><option value="24">24-hour</option></select></Label>
           <Label text="Week starts on"><select className="field" name="weekStart" defaultValue={prefs.weekStart}><option value="0">Sunday</option><option value="1">Monday</option></select></Label>

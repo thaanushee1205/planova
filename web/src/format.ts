@@ -62,10 +62,18 @@ export function alertAt(date: string, time: string, before: number) {
   return { date: at.slice(0, 10), time: at.slice(11, 16) };
 }
 
-export const isNight = (d: Date) => d.getHours() >= 18 || d.getHours() < 6;
 export function yearProgress(today: string, year: number) {
   const start = Date.UTC(year, 0, 1);
   const total = (Date.UTC(year + 1, 0, 1) - start) / 864e5;
   const elapsed = Math.min(total, Math.max(0, (Date.parse(today) - start) / 864e5));
   return { elapsed, remaining: total - elapsed, percent: Math.floor((elapsed / total) * 100), quarter: Math.min(4, Math.floor((elapsed / total) * 4) + 1) };
 }
+
+export type Schedule = { sunrise: string; day: string; sunset: string; night: string };
+export const defaultSchedule: Schedule = { sunrise: "05:30", day: "07:00", sunset: "17:00", night: "19:00" };
+export function phaseOf(now: Date, s: Schedule): keyof Schedule {
+  const t = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  return t >= s.night || t < s.sunrise ? "night" : t >= s.sunset ? "sunset" : t >= s.day ? "day" : "sunrise";
+}
+// a usable schedule has its four times in order
+export const validSchedule = (s: Schedule) => s.sunrise < s.day && s.day < s.sunset && s.sunset < s.night;

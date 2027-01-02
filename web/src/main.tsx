@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import "@fontsource-variable/fraunces";
-import "@fontsource-variable/nunito-sans";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/doto";
 import "@fontsource/quicksand/600.css";
 import "@fontsource/quicksand/700.css";
 import App from "./App";

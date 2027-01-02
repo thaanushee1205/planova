@@ -1,4 +1,4 @@
-const CACHE = "planova-v11";
+const CACHE = "planova-v12";
 self.addEventListener("install", (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   const html = await (await fetch("/")).text();

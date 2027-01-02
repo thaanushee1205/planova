@@ -8,6 +8,7 @@ import { Bar, Card, Empty, Flower, Ring } from "../../ui/bits";
 import Reminders from "../myday/Reminders";
 import { TaskList } from "../tasks/TaskRow";
 import YearProgress from "./YearProgress";
+import WaterGlass from "./WaterGlass";
 
 const thoughts = [
   "Small steps, taken often, grow into gardens.", "Water what matters today.", "You don't have to bloom all at once.",
@@ -42,6 +43,7 @@ export default function Home() {
         <button className="btn mt-3 " onClick={() => edit({ date: today })}><Plus size={18} />Quick add task</button>
       </header>
       <YearProgress today={today} />
+      <WaterGlass today={today} />
       <Reminders tasks={tasks} clock={prefs.clock} enabled={prefs.reminders} />
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <Card title="Today" className="lg:col-span-2" action={<More to="/my-day">Open My Day</More>}>

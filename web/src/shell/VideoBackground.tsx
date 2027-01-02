@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Ripples from "./Ripples";
 
 const readTheme = (): "day" | "night" => (document.documentElement.dataset.theme === "dark" ? "night" : "day");
 
@@ -41,6 +42,7 @@ export default function VideoBackground() {
           {!still && <video ref={videos[m]} muted loop playsInline autoPlay preload="auto" poster={`/videos/pond-${m}.jpg`} disablePictureInPicture />}
         </div>
       ))}
+      <Ripples />
     </div>
   );
 }
