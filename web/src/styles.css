@@ -126,3 +126,10 @@ body { font-family:"Manrope Variable", system-ui, sans-serif; }
 @keyframes fall { to { transform:translateY(105vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .page > *, .confetti > i, .glass > i { animation:none; transition:none; } .confetti > i { display:none; } }
 .page > .theme-bar { background:none; box-shadow:none; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; animation:none; position:relative; z-index:5; }
+
+/* midnight purple at night, soft lavender by day */
+:root, :root[data-theme="light"] { --paper:#f4effc; --card:rgb(250 246 255 / 0.52); --strong:rgb(250 247 255 / 0.9); --ink:#221b3a; --muted:#3f3760; --line:rgb(255 255 255 / 0.65); --chip:#e6dcf8; --accent:#5b3f94; --on-accent:#fff; }
+:root[data-theme="dark"] { --paper:#17112e; --card:rgb(27 20 55 / 0.42); --strong:rgb(30 22 60 / 0.92); --ink:#f6f2ff; --muted:#cfc6ea; --line:rgb(196 170 255 / 0.28); --chip:#33285c; --accent:#c9b4ff; --on-accent:#1b1437; }
+.card { box-shadow: 0 10px 30px -18px rgb(91 63 148 / 0.55); }
+:root[data-phase="night"] .pond::after { opacity:1; background:linear-gradient(rgb(40 20 90 / 0.5), rgb(15 18 60 / 0.55)); }
+.tree { transition: transform 0.8s ease; }

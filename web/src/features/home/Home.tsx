@@ -9,6 +9,8 @@ import Reminders from "../myday/Reminders";
 import { TaskList } from "../tasks/TaskRow";
 import YearProgress from "./YearProgress";
 import WaterGlass from "./WaterGlass";
+import GrowthTree from "./GrowthTree";
+import TodaySummary from "./TodaySummary";
 
 const thoughts = [
   "Small steps, taken often, grow into gardens.", "Water what matters today.", "You don't have to bloom all at once.",
@@ -42,6 +44,8 @@ export default function Home() {
         <p className="mt-1 italic">{thoughts[dayNumber % thoughts.length]}</p>
         <button className="btn mt-3 " onClick={() => edit({ date: today })}><Plus size={18} />Quick add task</button>
       </header>
+      <GrowthTree tasks={tasks} habits={habits.data} goals={goals.data} />
+      <TodaySummary today={today} weekStart={prefs.weekStart} />
       <YearProgress today={today} />
       <WaterGlass today={today} />
       <Reminders tasks={tasks} clock={prefs.clock} enabled={prefs.reminders} />

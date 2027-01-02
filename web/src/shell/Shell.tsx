@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { CalendarDays, Compass, Folder, Home, ListChecks, LogOut, Menu, NotebookPen, PanelLeftClose, PanelLeftOpen, Repeat, Settings, Sun, Target } from "lucide-react";
+import { Dumbbell, Utensils, BookHeart, HeartPulse, Library, Wallet, CalendarDays, Compass, Folder, Home, ListChecks, LogOut, Menu, NotebookPen, PanelLeftClose, PanelLeftOpen, Repeat, Settings, Sun, Target } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import Logo from "../ui/Logo";
 import ThemeSwitch from "./ThemeSwitch";
 import Confetti from "./Confetti";
 
 export const nav = [
-  ["/", "Home", Home], ["/my-day", "My Day", Sun], ["/tasks", "Tasks", ListChecks], ["/projects", "Projects", Folder], ["/calendar", "Calendar", CalendarDays],
-  ["/habits", "Habits", Repeat], ["/goals", "Goals", Target], ["/notes", "Notes", NotebookPen], ["/life", "Life Planner", Compass], ["/settings", "Settings", Settings],
+  ["/", "Overview", Home], ["/my-day", "My Day", Sun], ["/tasks", "Tasks", ListChecks], ["/projects", "Projects", Folder], ["/calendar", "Calendar", CalendarDays],
+  ["/habits", "Habits", Repeat], ["/goals", "Goals", Target], ["/notes", "Notes", NotebookPen], ["/life", "Life Planner", Compass],
+  ["/food", "Food", Utensils], ["/workouts", "Workouts", Dumbbell], ["/life/health", "Body and health", HeartPulse], ["/life/personal", "Journal", BookHeart], ["/life/learning", "Bookshelf", Library], ["/life/finance", "Budget", Wallet], ["/settings", "Settings", Settings],
 ] as const;
 const mobile = ["/", "/my-day", "/tasks", "/calendar"];
 
@@ -28,7 +29,7 @@ export default function Shell({ onOut, children }: { onOut: () => void; children
       <aside className={`sticky top-0 hidden h-dvh flex-none flex-col gap-1 overflow-y-auto border-r border-[var(--line)] bg-[var(--card)] p-3 transition-[width] duration-300 md:flex ${small ? "w-[4.75rem]" : "w-[4.75rem] lg:w-60"}`}>
         <div className="flex items-center gap-2 px-1.5 pt-1 pb-4"><Logo /><span className={`${wide} text-xl tracking-[0.14em]`} style={{ fontFamily: "Fraunces Variable" }}>PLANOVA<span className="muted block text-xs tracking-normal">2027 Planner</span></span></div>
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {nav.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/"} className={link} title={label}><Icon size={20} className="flex-none" /><span className={wide}>{label}</span><span className={small ? "sr-only" : "sr-only lg:hidden"}>{label}</span></NavLink>)}
+          {nav.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/" || to === "/life"} className={link} title={label}><Icon size={20} className="flex-none" /><span className={wide}>{label}</span><span className={small ? "sr-only" : "sr-only lg:hidden"}>{label}</span></NavLink>)}
         </nav>
         <div className="mt-auto flex flex-col gap-1 pt-3">
           <p className={`${small ? "hidden" : "hidden lg:block"} muted px-3 pb-2 text-sm italic`}>Make space for the life you’re creating.</p>
@@ -50,7 +51,7 @@ export default function Shell({ onOut, children }: { onOut: () => void; children
       {more && (
         <Modal title="More" onClose={() => setMore(false)}>
           <nav className="grid grid-cols-2 gap-2">
-            {nav.filter(([to]) => !mobile.includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} className={link}><Icon size={20} />{label}</NavLink>)}
+            {nav.filter(([to]) => !mobile.includes(to)).map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === "/life"} className={link}><Icon size={20} />{label}</NavLink>)}
           </nav>
           <button className="btn soft" onClick={onOut}><LogOut size={18} />Sign out</button>
         </Modal>

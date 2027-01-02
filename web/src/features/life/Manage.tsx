@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, file } from "../../api";
 import { useData, submit, Delete } from "../../ui/data";
 import { nextDate, totals } from "../../format";
+import Savings from "./Savings";
 
 type Row = { id: string; kind: string; title: string; date: string | null; amount: number | null; status: string; details: string };
 const rupees = (paise: number) => (paise / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" });
@@ -21,6 +22,7 @@ export function Money({ today }: { today: string }) {
       <section className="card grid grid-cols-3 gap-2">
         <p>Income<br /><b>{rupees(t.income)}</b></p><p>Spent<br /><b>{rupees(t.expense)}</b></p><p>Left<br /><b>{rupees(t.left)}</b></p>
       </section>
+      <Savings month={month} expenses={expense.data ?? []} />
       <form className="flex flex-wrap gap-2" onSubmit={(e) => submit(e, async (f) => {
         const ok = await (f.kind === "income" ? income : expense).run(() => api("/life/records", "POST", { ...f, amount: toPaise(f.amount) }));
         return ok;
@@ -110,7 +112,7 @@ export function Documents({ today }: { today: string }) {
       </form>
       {status}
       {data?.length === 0 && <p>No documents yet. Files up to 5 MB.</p>}
-      {data?.map((d) => (
+      {data?.filter((d) => !d.name.startsWith("meal-photo-")).map((d) => (
         <section key={d.id} className="card flex flex-wrap gap-3">
           <span className="flex-1">{d.name} <small>{d.expires && (d.expires < today ? `Expired ${d.expires}` : `Expires ${d.expires}`)}</small></span>
           <button className="underline" onClick={() => download(d.id, d.name)}>Download</button>

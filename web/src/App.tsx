@@ -12,6 +12,8 @@ import Projects from "./features/projects/Projects";
 import Calendar from "./features/calendar/Calendar";
 import Habits from "./features/habits/Habits";
 import Goals from "./features/goals/Goals";
+import Workouts from "./features/workouts/Workouts";
+import Food from "./features/food/Food";
 import Notes from "./features/notes/Notes";
 import Life from "./features/life/LifePlanner";
 import Settings from "./features/settings/Settings";
@@ -36,6 +38,8 @@ function Pages({ onOut }: { onOut: () => void }) {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/habits" element={<Habits />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="/workouts" element={<Workouts />} />
+          <Route path="/food" element={<Food />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/life/:area?" element={<Life />} />
           <Route path="/settings" element={<Settings onOut={onOut} />} />

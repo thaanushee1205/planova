@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 const MAX = 12, LIFE = 2.2;
 const vertex = "attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x+1.0, 1.0-p.y)*0.5; gl_Position = vec4(p,0.0,1.0); }";
 const fragment = `precision mediump float;
-varying vec2 uv; uniform sampler2D pond; uniform vec2 size, cover; uniform vec3 drops[${MAX}];
+varying vec2 uv; uniform sampler2D pond; uniform vec2 size, cover; uniform vec3 drops[${MAX}]; uniform vec2 at, flow;
 void main(){
   vec2 shift = vec2(0.0); float light = 0.0, strength = 0.0;
   for (int i = 0; i < ${MAX}; i++) {
@@ -14,6 +14,9 @@ void main(){
     float wave = sin(edge*0.16) * fade;
     shift += normalize(d + 0.001) * wave * 9.0; light += wave*0.07; strength += fade;
   }
+  // current: water near the pointer is pulled the way the pointer is travelling
+  vec2 g = uv*size - at; float near = exp(-dot(g,g)/22000.0);
+  shift -= flow * near; strength += length(flow) * near * 0.08;
   vec4 c = texture2D(pond, (uv + shift/size - 0.5) * cover + 0.5);
   float a = clamp(strength*2.5, 0.0, 1.0);
   gl_FragColor = vec4((c.rgb + light) * a, a);
@@ -43,6 +46,7 @@ export default function Ripples() {
     const at = (name: string) => gl.getUniformLocation(program, name);
     const drops: { x: number; y: number; born: number }[] = [];
     let frame = 0, last = 0;
+    const cur = { x: 0, y: 0, vx: 0, vy: 0, px: NaN, py: NaN };
 
     function draw(now: number) {
       while (drops.length && (now - drops[0].born) / 1000 > LIFE) drops.shift();
@@ -57,12 +61,22 @@ export default function Ripples() {
       const data = new Float32Array(MAX * 3).fill(-1);
       drops.forEach((d, i) => data.set([d.x, d.y, (now - d.born) / 1000], i * 3));
       gl!.uniform3fv(at("drops"), data);
+      gl!.uniform2f(at("at"), cur.x, cur.y);
+      gl!.uniform2f(at("flow"), cur.vx, cur.vy);
+      cur.vx *= 0.95; cur.vy *= 0.95; // water settles
       gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGB, gl!.RGB, gl!.UNSIGNED_BYTE, video);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       frame = requestAnimationFrame(draw);
     }
     function drop(e: PointerEvent) {
       const now = performance.now();
+      if (!Number.isNaN(cur.px)) {
+        const clamp = (n: number) => Math.max(-30, Math.min(30, n));
+        cur.vx = clamp(cur.vx * 0.7 + (e.clientX - cur.px) * 0.3);
+        cur.vy = clamp(cur.vy * 0.7 + (e.clientY - cur.py) * 0.3);
+      }
+      cur.x = cur.px = e.clientX; cur.y = cur.py = e.clientY;
+      if (e.type === "pointerdown") cur.vx = cur.vy = 0;
       if (e.type === "pointermove" && now - last < 110) return;
       last = now;
       if (drops.push({ x: e.clientX, y: e.clientY, born: now }) > MAX) drops.shift();
